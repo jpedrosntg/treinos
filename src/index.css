@@ -1,0 +1,251 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+
+  /* 60% — Base Dominante (Canvas) */
+  --color-canvas: #0a0d14;
+
+  /* 30% — Estrutura Sólida (Degraus Tonais sem Glassmorphism) */
+  --color-surface-1: #111621;
+  --color-surface-2: #182030;
+  --color-surface-3: #212b40;
+  --color-border-subtle: #222b3d;
+  --color-border-control: #34415a;
+
+  /* Branco de Suporte & Hierarquia de Texto (WCAG AA/AAA) */
+  --color-surface-white: #f5f7fa;
+  --color-ink-on-white: #0a0d14;
+  --color-ink-primary: #f5f7fa;
+  --color-ink-secondary: #9ca7ba;
+  --color-ink-muted: #7a869e;
+
+  /* 10% — Ação (Azul Sólido) */
+  --color-action: #2563eb;
+  --color-action-hover: #1d4ed8;
+  --color-action-ink: #60a5fa;
+
+  /* Semânticas (uso estritamente funcional) */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-rest: #facc15;
+  --color-danger: #ef4444;
+}
+
+:root {
+  color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nav-height: calc(68px + var(--safe-bottom));
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scrollbar-gutter: stable;
+  background-color: var(--color-canvas);
+}
+
+html,
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink-primary);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar discreta e sólida no Desktop */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #222b3d;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #34415a;
+}
+
+/* ===== Animações Universais (Modais, Popovers e Transições de Tela) ===== */
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes popover-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes screen-enter-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes screen-enter-back {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes screen-enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-modal-backdrop {
+  animation: modal-backdrop-in 0.16s ease-out both;
+}
+
+.animate-modal-pop {
+  animation: modal-pop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-popover-pop {
+  animation: popover-pop 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-screen-forward {
+  animation: screen-enter-forward 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-screen-back {
+  animation: screen-enter-back 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-screen-up {
+  animation: screen-enter-up 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ===== Animação aprovada da janela de celebração (preservada fielmente) ===== */
+@keyframes cele-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cele-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes cele-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes flame-pulse {
+  to {
+    transform: scale(1.15) rotate(-6deg);
+  }
+}
+
+.animate-cele-pop {
+  animation: cele-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.cele-chk-circle {
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: cele-draw 0.5s ease-out 0.1s forwards;
+}
+
+.cele-chk-path {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: cele-draw 0.35s ease-out 0.55s forwards;
+}
+
+.animate-cele-rise {
+  opacity: 0;
+  animation: cele-rise 0.3s ease-out forwards;
+}
+
+.animate-flame {
+  animation: flame-pulse 1s ease-in-out infinite alternate;
+}
+
+/* Acessibilidade: degrada movimentos amplos para cross-fade suave */
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal-pop,
+  .animate-popover-pop,
+  .animate-screen-forward,
+  .animate-screen-back,
+  .animate-screen-up {
+    animation: modal-backdrop-in 0.12s ease-out both !important;
+  }
+  .animate-cele-pop,
+  .animate-flame {
+    animation: none !important;
+  }
+  .cele-chk-circle,
+  .cele-chk-path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .animate-cele-rise {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
