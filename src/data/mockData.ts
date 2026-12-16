@@ -141,8 +141,9 @@ export function createMockWorkoutData(): WorkoutData {
 
   const fichaABC: WorkoutPlanSheet = {
     id: 'ficha-abc',
-    name: 'Hipertrofia ABC',
+    name: 'Minha Ficha',
     divs: ['A', 'B', 'C'],
+    divNames: { A: 'Peito', B: 'Costas', C: 'Perna' },
     A: [
       {
         name: 'Supino reto com barra',

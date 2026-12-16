@@ -48,6 +48,8 @@ interface WorkoutState {
   // Divisões e exercícios da ficha ativa
   chooseDivisions: (count: number) => void;
   changeDivisions: (count: number, resetAll: boolean) => void;
+  addDivision: (customName?: string) => DivisionKey | null;
+  renameDivision: (div: DivisionKey, name: string) => void;
   saveExercise: (div: DivisionKey, index: number, exercise: Exercise) => void;
   replaceExerciseName: (div: DivisionKey, index: number, newName: string) => void;
   adjustExerciseSets: (div: DivisionKey, index: number, delta: 1 | -1) => void;
@@ -385,6 +387,39 @@ export const useWorkoutStore = create<WorkoutState>((set, get) => ({
         return updated;
       });
       return { data: next, currentDivision: 'A' };
+    });
+    void get().saveToCloud();
+  },
+
+  addDivision: (customName) => {
+    const active = get().getActiveSheet();
+    const existing = active?.divs || [];
+    const nextDiv = DIVISIONS.find((d) => !existing.includes(d)) || null;
+    if (!nextDiv) return null;
+    set((s) => {
+      const next = updateActiveSheet(s.data, (sheet) => ({
+        ...sheet,
+        divs: [...sheet.divs, nextDiv],
+        divNames: customName?.trim()
+          ? { ...(sheet.divNames || {}), [nextDiv]: customName.trim() }
+          : sheet.divNames,
+      }));
+      return { data: next, currentDivision: nextDiv };
+    });
+    void get().saveToCloud();
+    return nextDiv;
+  },
+
+  renameDivision: (div, name) => {
+    const clean = name.trim();
+    set((s) => {
+      const next = updateActiveSheet(s.data, (sheet) => {
+        const nextNames = { ...(sheet.divNames || {}) };
+        if (clean) nextNames[div] = clean;
+        else delete nextNames[div];
+        return { ...sheet, divNames: nextNames };
+      });
+      return { data: next };
     });
     void get().saveToCloud();
   },

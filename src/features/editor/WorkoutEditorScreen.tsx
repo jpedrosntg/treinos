@@ -59,7 +59,6 @@ export function WorkoutEditorScreen({
   const deleteExercise = useWorkoutStore((s) => s.deleteExercise);
 
   const sessionStatus = useSessionStore((s) => s.status);
-  const startSession = useSessionStore((s) => s.startSession);
   const resetSession = useSessionStore((s) => s.resetSession);
   const reconcileAfterDelete = useSessionStore((s) => s.reconcileAfterDelete);
 
@@ -216,7 +215,6 @@ export function WorkoutEditorScreen({
         : data.divs.find((l) => data[l].length > 0) || 'A';
     setCurrentDivision(targetDiv);
     setActiveTab('treino');
-    startSession(targetDiv);
   };
 
   const dayTypeOptions = [
@@ -467,7 +465,7 @@ export function WorkoutEditorScreen({
               onChange={setSelectedCount}
               options={divisionCountOptions}
             />
-            <Button variant="secondary" onClick={() => void handleApplyDivision(false)}>
+            <Button variant="surface" onClick={() => void handleApplyDivision(false)}>
               <RefreshCw className="h-4 w-4" />
               Aplicar (manter)
             </Button>
@@ -554,7 +552,7 @@ export function WorkoutEditorScreen({
                   )}
                 </div>
 
-                <Button variant="secondary" fullWidth onClick={() => onOpenExerciseForm(-1, div)}>
+                <Button variant="surface" fullWidth onClick={() => onOpenExerciseForm(-1, div)}>
                   <Plus className="h-4 w-4" />
                   Adicionar exercício no Treino {div}
                 </Button>
@@ -571,7 +569,7 @@ export function WorkoutEditorScreen({
             <Play className="h-4 w-4" />
             {sessionStatus === 'andamento' ? 'Voltar ao treino em andamento' : 'Iniciar treino'}
           </Button>
-          <Button variant="secondary" size="lg" fullWidth onClick={() => setScreen('app')}>
+          <Button variant="surface" size="lg" fullWidth onClick={() => setScreen('app')}>
             <Check className="h-4 w-4" />
             Concluir e voltar
           </Button>
@@ -604,7 +602,7 @@ export function WorkoutEditorScreen({
               Criar ficha
             </Button>
             <Button
-              variant="secondary"
+              variant="surface"
               fullWidth
               onClick={() => setNewSheetModalOpen(false)}
             >
@@ -644,7 +642,7 @@ export function WorkoutEditorScreen({
               >
                 Salvar
               </Button>
-              <Button variant="secondary" fullWidth onClick={() => setRenameTarget(null)}>
+              <Button variant="surface" fullWidth onClick={() => setRenameTarget(null)}>
                 Cancelar
               </Button>
             </div>

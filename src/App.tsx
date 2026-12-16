@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppTab, DivisionKey } from './types';
 import { useAuthStore } from './stores/useAuthStore';
-import { useWorkoutStore } from './stores/useWorkoutStore';
 import { useSessionStore } from './stores/useSessionStore';
 import { syncWakeLock } from './services/wakeLock.service';
 import { AppShell } from './components/layout/AppShell';
@@ -9,6 +8,7 @@ import { ScreenTransition, type TransitionDirection } from './components/ui/Scre
 import { ToastContainer } from './components/ui/ToastContainer';
 import { ConfirmDialog } from './components/ui/ConfirmDialog';
 import { LoginScreen } from './features/auth/LoginScreen';
+import { SplashOverlay } from './features/auth/SplashOverlay';
 import { AdminScreen } from './features/admin/AdminScreen';
 import { WorkoutEditorScreen } from './features/editor/WorkoutEditorScreen';
 import { ExerciseFormModal, type ExerciseFormTarget } from './features/editor/ExerciseFormModal';
@@ -19,6 +19,7 @@ import { AnalyticsTab } from './features/analytics/AnalyticsTab';
 import { CatalogTab } from './features/catalog/CatalogTab';
 import { SettingsTab } from './features/settings/SettingsTab';
 import { CelebrationModal } from './features/settings/CelebrationModal';
+import { RestTimerScreen } from './features/workout/RestTimerScreen';
 
 const TAB_ORDER: Record<AppTab, number> = {
   inicio: 0,
@@ -33,8 +34,9 @@ export function App() {
   const initAuth = useAuthStore((s) => s.initAuth);
   const screen = useAuthStore((s) => s.screen);
   const activeTab = useAuthStore((s) => s.activeTab);
-  const divsCount = useWorkoutStore((s) => s.data.divs.length);
-  const sessionStatus = useSessionStore((s) => s.status);
+  const exerciseStates = useSessionStore((s) => s.exerciseStates);
+  const restOverlay = useSessionStore((s) => s.restOverlay);
+  const anyRunning = Object.values(exerciseStates).some((st) => st.status === 'running');
 
   const [exerciseFormTarget, setExerciseFormTarget] = useState<ExerciseFormTarget | null>(null);
 
@@ -56,12 +58,12 @@ export function App() {
 
   useEffect(() => {
     const onVisibility = () => {
-      void syncWakeLock(useSessionStore.getState().status === 'andamento');
+      void syncWakeLock(useSessionStore.getState().hasAnyRunningExercise());
     };
     document.addEventListener('visibilitychange', onVisibility);
-    void syncWakeLock(sessionStatus === 'andamento');
+    void syncWakeLock(anyRunning);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [sessionStatus]);
+  }, [anyRunning]);
 
   const handleOpenExerciseForm = (index: number, division: DivisionKey) => {
     setExerciseFormTarget({ index, division });
@@ -83,11 +85,10 @@ export function App() {
         </ScreenTransition>
       ) : (
         <AppShell
-          hideMobileHeader={activeTab === 'inicio'}
-          hideDesktopHeader={activeTab === 'inicio'}
-          hasMobileTimerBar={
-            activeTab === 'treino' && divsCount > 0 && sessionStatus === 'andamento'
-          }
+          hideMobileHeader={activeTab === 'inicio' || activeTab === 'treino' || activeTab === 'catalogo'}
+          hideDesktopHeader={activeTab === 'inicio' || activeTab === 'treino'}
+          hideBottomNav={Boolean(restOverlay)}
+          fullBleedMobile={activeTab === 'treino'}
         >
           <ScreenTransition transitionKey={`tab-${activeTab}`} direction={direction}>
             {activeTab === 'inicio' ? (
@@ -112,8 +113,10 @@ export function App() {
         onClose={() => setExerciseFormTarget(null)}
       />
       <CelebrationModal />
+      <RestTimerScreen />
       <ConfirmDialog />
       <ToastContainer />
+      <SplashOverlay />
     </>
   );
 }

@@ -190,7 +190,7 @@ export function SettingsTab() {
           </p>
           <Stack gap="xs">
             <Button
-              variant="secondary"
+              variant="surface"
               fullWidth
               onClick={() => void exportJsonData(data, `treinos-${todayIsoDate()}.json`)}
             >
@@ -198,7 +198,7 @@ export function SettingsTab() {
               Exportar tudo (fichas + histórico)
             </Button>
             <Button
-              variant="secondary"
+              variant="surface"
               fullWidth
               onClick={() =>
                 void exportJsonData({ hist: data.hist }, `historico-${todayIsoDate()}.json`)
@@ -207,7 +207,7 @@ export function SettingsTab() {
               <Download className="h-4 w-4" />
               Exportar só o histórico
             </Button>
-            <Button variant="secondary" fullWidth onClick={() => importInputRef.current?.click()}>
+            <Button variant="surface" fullWidth onClick={() => importInputRef.current?.click()}>
               <Upload className="h-4 w-4" />
               Importar backup
             </Button>
@@ -233,7 +233,7 @@ export function SettingsTab() {
           <p className="text-xs text-[#9ca7ba]">
             Avisos de licença das bibliotecas e recursos utilizados pelo aplicativo.
           </p>
-          <Button variant="secondary" fullWidth onClick={() => setLicensesOpen(true)}>
+          <Button variant="surface" fullWidth onClick={() => setLicensesOpen(true)}>
             <FileText className="h-4 w-4" />
             Ver licenças
           </Button>

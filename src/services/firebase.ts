@@ -94,11 +94,14 @@ export function subscribeAuth(callback: (user: User | null) => void): () => void
   return onAuthStateChanged(auth, callback);
 }
 
-export async function signInWithGoogle(): Promise<void> {
+export async function signInWithGoogle(intent: 'login' | 'signup' = 'login'): Promise<boolean> {
   const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
+  provider.setCustomParameters({
+    prompt: intent === 'signup' ? 'select_account' : 'select_account',
+  });
   try {
     await signInWithPopup(auth, provider);
+    return true;
   } catch (e: unknown) {
     const code = (e as { code?: string })?.code;
     if (
@@ -106,10 +109,10 @@ export async function signInWithGoogle(): Promise<void> {
       code === 'auth/operation-not-supported-in-this-environment'
     ) {
       await signInWithRedirect(auth, provider);
-      return;
+      return true;
     }
     if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      return;
+      return false;
     }
     throw e;
   }

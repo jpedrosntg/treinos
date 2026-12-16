@@ -91,7 +91,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
           </p>
         </section>
 
-        <Button variant="secondary" fullWidth onClick={onClose}>
+        <Button variant="surface" fullWidth onClick={onClose}>
           Fechar
         </Button>
       </div>

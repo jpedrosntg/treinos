@@ -175,7 +175,7 @@ export function ScheduleCalendarModal({
           Toque em qualquer data para marcar ou desmarcar como feriado/exceção. Exceções não quebram seus dias de foco.
         </p>
 
-        <Button variant="secondary" fullWidth onClick={onClose}>
+        <Button variant="surface" fullWidth onClick={onClose}>
           Fechar
         </Button>
       </div>

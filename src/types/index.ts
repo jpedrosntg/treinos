@@ -39,6 +39,8 @@ export interface WorkoutPlanSheet {
   id: string;
   name: string;
   divs: DivisionKey[];
+  /** Nomes amigáveis opcionais por divisão (ex: A -> "Peito", B -> "Costas", C -> "Perna") */
+  divNames?: Partial<Record<DivisionKey, string>>;
   A: Exercise[];
   B: Exercise[];
   C: Exercise[];

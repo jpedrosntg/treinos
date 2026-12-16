@@ -36,7 +36,7 @@ interface AuthState {
   pendingCount: number;
 
   initAuth: () => () => void;
-  loginGoogle: () => Promise<void>;
+  loginGoogle: (intent?: 'login' | 'signup') => Promise<void>;
   enterDemoMode: (asAdmin: boolean) => void;
   logout: () => Promise<void>;
   openStudent: (uid: string) => Promise<void>;
@@ -78,7 +78,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             'A conexão com o Firebase demorou mais que o esperado. Verifique sua internet ou se o App Check / domínio localhost está autorizado no Console do Firebase.',
         });
       }
-    }, 8000);
+    }, 4000);
 
     const unsubscribe = subscribeAuth(async (fbUser) => {
       window.clearTimeout(fallbackTimer);
@@ -183,10 +183,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     };
   },
 
-  loginGoogle: async () => {
+  loginGoogle: async (intent = 'login') => {
     set({ authError: null, authLoading: true });
     try {
-      await signInWithGoogle();
+      const completed = await signInWithGoogle(intent);
+      if (!completed) {
+        set({ authLoading: false });
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Erro no login';
       set({ authError: msg, authLoading: false });

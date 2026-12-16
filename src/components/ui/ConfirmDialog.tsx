@@ -9,8 +9,13 @@ export function ConfirmDialog() {
 
   if (!pending) return null;
 
-  const { title, description, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', variant = 'primary' } =
-    pending.options;
+  const {
+    title,
+    description,
+    confirmLabel = 'Confirmar',
+    cancelLabel = 'Cancelar',
+    variant = 'primary',
+  } = pending.options;
 
   return (
     <Modal
@@ -20,7 +25,7 @@ export function ConfirmDialog() {
         <span className="flex items-center gap-2">
           {variant === 'danger' || variant === 'warning' ? (
             <AlertTriangle
-              className={`h-5 w-5 shrink-0 ${variant === 'danger' ? 'text-red-400' : 'text-amber-400'}`}
+              className={`h-5 w-5 shrink-0 ${variant === 'danger' ? 'text-danger' : 'text-warning'}`}
             />
           ) : null}
           {title}
@@ -29,10 +34,12 @@ export function ConfirmDialog() {
       maxWidthClass="md:max-w-md"
     >
       {description ? (
-        <p className="mb-5 text-sm leading-relaxed text-[#9ca3af] whitespace-pre-line">{description}</p>
+        <p className="mb-5 text-sm leading-relaxed text-text-secondary whitespace-pre-line">
+          {description}
+        </p>
       ) : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={() => resolveConfirm(false)} className="sm:w-auto">
+        <Button variant="surface" onClick={() => resolveConfirm(false)} className="sm:w-auto">
           {cancelLabel}
         </Button>
         <Button

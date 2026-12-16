@@ -354,7 +354,7 @@ export function ExerciseFormModal({
             <Check className="h-4 w-4" />
             Salvar
           </Button>
-          <Button variant="secondary" fullWidth onClick={onClose}>
+          <Button variant="surface" fullWidth onClick={onClose}>
             Cancelar
           </Button>
         </div>

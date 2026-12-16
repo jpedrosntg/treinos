@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export interface ModalProps {
@@ -7,15 +8,13 @@ export interface ModalProps {
   title?: ReactNode;
   children: ReactNode;
   maxWidthClass?: string;
-  centered?: boolean;
   hideCloseButton?: boolean;
 }
 
 /**
- * Modal oficial do DS v2.
- * - Animação pop em TODOS os modais (mobile e desktop).
- * - Backdrop sólido escurecido (sem glassmorphism/backdrop-blur).
- * - Superfície sólida #111621 com borda #34415a.
+ * Modal oficial DINOLIFT.
+ * - Regra inegociável: sempre centralizado vertical e horizontalmente na tela (Mobile e Desktop) via Portal.
+ * - Animação pop (`animate-modal-pop`) sobre backdrop escuro sólido (`bg-black/75`, sem blur).
  */
 export function Modal({
   open,
@@ -23,7 +22,6 @@ export function Modal({
   title,
   children,
   maxWidthClass = 'md:max-w-lg',
-  centered = false,
   hideCloseButton = false,
 }: ModalProps) {
   useEffect(() => {
@@ -40,25 +38,23 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      className={`animate-modal-backdrop fixed inset-0 z-50 flex justify-center bg-black/75 p-4 ${
-        centered ? 'items-center' : 'items-end md:items-center'
-      }`}
+      className="animate-modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`animate-modal-pop w-full max-h-[88dvh] overflow-y-auto rounded-3xl border border-[#34415a] bg-[#111621] p-5 pb-[calc(1.25rem+var(--safe-bottom))] shadow-2xl shadow-black/70 md:p-6 ${maxWidthClass}`}
+        className={`animate-modal-pop w-full max-h-[88dvh] overflow-y-auto rounded-[24px] bg-surface p-5 shadow-2xl shadow-black/75 md:p-6 ${maxWidthClass}`}
       >
         {title ? (
           <div className="mb-4 flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2 text-lg font-bold text-[#f5f7fa]">
+            <div className="flex min-w-0 items-center gap-2 text-lg font-bold text-text-primary">
               {title}
             </div>
             {!hideCloseButton ? (
@@ -66,7 +62,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#9ca7ba] hover:bg-[#182030] hover:text-[#f5f7fa] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-surface-elevated hover:text-text-primary cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -75,6 +71,7 @@ export function Modal({
         ) : null}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

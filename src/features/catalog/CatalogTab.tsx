@@ -1,50 +1,135 @@
 import { useMemo, useRef, useState } from 'react';
-import { BookOpen, Plus, Upload, WandSparkles } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  Download,
+  Plus,
+  SlidersHorizontal,
+  Upload,
+  WandSparkles,
+} from 'lucide-react';
 import type { CatalogExercise } from '../../types';
 import { useCatalogStore } from '../../stores/useCatalogStore';
+import { useWorkoutStore } from '../../stores/useWorkoutStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useSessionStore } from '../../stores/useSessionStore';
 import { useUIStore } from '../../stores/useUIStore';
+import { getMuscleGroupLabel, resolveMuscleGroupKey } from '../../data/muscleGroups';
 import {
-  getMuscleGroupLabel,
-  MUSCLE_GROUP_ENTRIES,
-  resolveMuscleGroupKey,
-} from '../../data/muscleGroups';
+  getCatalogExerciseSlug,
+  getCatalogIllustrationUrl,
+} from '../../data/catalogIllustrations';
 import { catalogImportItemSchema } from '../../schemas/workout.schema';
 import { normNome } from '../../utils/format';
-import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { SearchInput } from '../../components/ui/Input';
-import { CustomSelect } from '../../components/ui/CustomSelect';
-import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { MuscleMiniMap } from '../workout/MuscleMiniMap';
+import { CatalogDetailBottomSheet } from './CatalogDetailBottomSheet';
+import { AddToWorkoutBottomSheet } from './AddToWorkoutBottomSheet';
+import { CatalogFilterBottomSheet } from './CatalogFilterBottomSheet';
 import { CatalogFormModal } from './CatalogFormModal';
 import { StandardizeNamesModal } from './StandardizeNamesModal';
+
+function CatalogCardVisual({ item }: { item: CatalogExercise }) {
+  const [imgErr, setImgErr] = useState(false);
+  const illustrationUrl = getCatalogIllustrationUrl(item.nome);
+
+  if (illustrationUrl && !imgErr) {
+    return (
+      <img
+        src={illustrationUrl}
+        alt={item.nome}
+        loading="lazy"
+        onError={() => setImgErr(true)}
+        className="h-full w-full object-contain"
+      />
+    );
+  }
+
+  return (
+    <MuscleMiniMap
+      primaryGroup={item.grupo}
+      secondaryGroups={item.secundarios}
+      size="md"
+    />
+  );
+}
+
+const DINO_SPECIES_ROTATION = [
+  'Triceratops',
+  'Anquilossauro',
+  'Estegossauro',
+  'Velociraptor',
+  'Espinossauro',
+  'Carnotauro',
+  'T-Rex',
+  'Paquicefalossauro',
+  'Parassaurolofo',
+  'Iguanodonte',
+  'Braquiossauro',
+  'Alossauro',
+] as const;
+
+function buildCatalogMarkdownExport(items: CatalogExercise[]): string {
+  const lines: string[] = [
+    '# Briefing de Ilustrações 3D — Catálogo Completo DINOLIFT (Nano Banana 3)',
+    '',
+    `Total de exercícios exportados: **${items.length}**`,
+    '',
+    '---',
+    '',
+  ];
+
+  items.forEach((item, idx) => {
+    const slug = getCatalogExerciseSlug(item.nome);
+    const species = DINO_SPECIES_ROTATION[idx % DINO_SPECIES_ROTATION.length];
+    const sec = item.secundarios.length
+      ? item.secundarios.map(getMuscleGroupLabel).join(', ')
+      : 'Nenhum';
+    lines.push(`### ${idx + 1}. ${item.nome}`);
+    lines.push(`- **Slug / Arquivo:** \`${slug}.png\``);
+    lines.push(`- **Grupo principal:** ${getMuscleGroupLabel(item.grupo)}`);
+    lines.push(`- **Grupos secundários:** ${sec}`);
+    lines.push(`- **Dinossauro 3D sugerido:** ${species}`);
+    lines.push(`- **Descrição / Execução:** ${item.descricao || 'Sem descrição cadastrada.'}`);
+    lines.push('');
+  });
+
+  return lines.join('\n');
+}
 
 export function CatalogTab() {
   const catalog = useCatalogStore((s) => s.items);
   const findByName = useCatalogStore((s) => s.findByName);
   const importItems = useCatalogStore((s) => s.importItems);
+  const data = useWorkoutStore((s) => s.data);
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const sessionStatus = useSessionStore((s) => s.status);
   const ui = useUIStore();
 
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [detailItem, setDetailItem] = useState<CatalogExercise | null>(null);
+  const [addTargetItem, setAddTargetItem] = useState<CatalogExercise | null>(null);
   const [editingItem, setEditingItem] = useState<CatalogExercise | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [padOpen, setPadOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const groupOptions = useMemo(
-    () => [
-      { value: '', label: 'Todos os grupos' },
-      ...MUSCLE_GROUP_ENTRIES.map(([k, label]) => ({ value: k, label })),
-    ],
-    []
-  );
+  // Exercícios já presentes na ficha ativa (para exibir o check verde no canto superior direito)
+  const inActiveSheetNames = useMemo(() => {
+    const set = new Set<string>();
+    data.divs.forEach((div) => {
+      (data[div] || []).forEach((ex) => {
+        const k = normNome(ex.name);
+        if (k) set.add(k);
+      });
+    });
+    return set;
+  }, [data]);
 
   const filtered = useMemo(() => {
     const q = normNome(query);
@@ -54,6 +139,22 @@ export function CatalogTab() {
         normNome(c.nome).includes(q)
     );
   }, [catalog, query, groupFilter]);
+
+  const handleExportMarkdown = () => {
+    if (!catalog.length) {
+      ui.toast('O catálogo está vazio.', 'warning');
+      return;
+    }
+    const md = buildCatalogMarkdownExport(catalog);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'catalogo-exercicios-dinolift.md';
+    a.click();
+    URL.revokeObjectURL(url);
+    ui.toast(`Lista com ${catalog.length} exercício(s) exportada.`, 'success');
+  };
 
   const handleImportFile = async (file: File | undefined) => {
     if (!file) return;
@@ -154,12 +255,13 @@ export function CatalogTab() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-4">
       {/* Ações Admin */}
       {isAdmin ? (
         <div className="flex flex-wrap gap-2">
           <Button
             variant="primary"
+            size="sm"
             onClick={() => {
               setEditingItem(null);
               setFormOpen(true);
@@ -168,7 +270,7 @@ export function CatalogTab() {
             <Plus className="h-4 w-4" />
             Novo exercício
           </Button>
-          <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
+          <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
             <Upload className="h-4 w-4" />
             Importar JSON
           </Button>
@@ -183,86 +285,149 @@ export function CatalogTab() {
               void handleImportFile(file);
             }}
           />
-          <Button variant="secondary" onClick={handleOpenStandardize}>
+          <Button variant="secondary" size="sm" onClick={handleExportMarkdown}>
+            <Download className="h-4 w-4" />
+            Exportar (.md)
+          </Button>
+          <Button variant="secondary" size="sm" onClick={handleOpenStandardize}>
             <WandSparkles className="h-4 w-4" />
-            Padronizar nomes deste aluno
+            Padronizar nomes
           </Button>
         </div>
       ) : null}
 
-      {/* Filtros horizontais */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_240px]">
+      {/* Barra de busca pill + botão circular branco de filtro (Fiel ao Figma) */}
+      <div className="flex items-center gap-2.5">
         <SearchInput
+          wrapperClassName="min-w-0 flex-1"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar exercício no catálogo..."
         />
-        <CustomSelect
-          value={groupFilter}
-          onChange={setGroupFilter}
-          options={groupOptions}
-        />
+        <button
+          type="button"
+          aria-label="Filtrar por grupo muscular"
+          onClick={() => setFilterOpen(true)}
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-ink-on-white transition-transform hover:bg-[#f0f0f0] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        >
+          <SlidersHorizontal className="h-5 w-5" />
+          {groupFilter ? (
+            <span
+              className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-brand-600 ring-2 ring-white"
+              aria-hidden="true"
+            />
+          ) : null}
+        </button>
       </div>
 
-      {/* Cards verticais: imagem anatômica primeiro no topo, conteúdo/info abaixo */}
+      {/* Contador de resultados + chip de filtro ativo */}
+      <div className="flex items-center justify-between gap-2 px-0.5 text-xs text-text-secondary tabular-nums">
+        <span>
+          Mostrando {filtered.length} de {catalog.length}
+        </span>
+        {groupFilter ? (
+          <button
+            type="button"
+            onClick={() => setGroupFilter('')}
+            className="font-semibold text-brand-500 hover:underline cursor-pointer"
+          >
+            {getMuscleGroupLabel(groupFilter)} ×
+          </button>
+        ) : null}
+      </div>
+
+      {/* Grid 2×n Mobile (sem borda, sem palco cinza, sem esticar card ímpar) */}
       {filtered.length ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => (
-            <Card
-              key={item.id}
-              interactive={isAdmin}
-              onClick={
-                isAdmin
-                  ? () => {
-                      setEditingItem(item);
-                      setFormOpen(true);
-                    }
-                  : undefined
-              }
-              className="flex flex-col overflow-hidden p-0"
-            >
-              {/* Imagem no topo — superfície sólida contrastada */}
-              <div className="relative flex h-40 w-full items-center justify-center border-b border-[#222b3d] bg-[#182030] p-4">
-                <MuscleMiniMap
-                  primaryGroup={item.grupo}
-                  secondaryGroups={item.secundarios}
-                  size="lg"
-                />
-                <div className="absolute right-3 top-3">
-                  <Badge variant="primary">{getMuscleGroupLabel(item.grupo)}</Badge>
-                </div>
-              </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {filtered.map((item) => {
+            const added = inActiveSheetNames.has(normNome(item.nome));
+            const subtitle = item.secundarios.length
+              ? `${getMuscleGroupLabel(item.grupo)} • ${item.secundarios
+                  .map(getMuscleGroupLabel)
+                  .join(', ')}`
+              : getMuscleGroupLabel(item.grupo);
 
-              {/* Conteúdo abaixo */}
-              <div className="flex flex-1 flex-col gap-2.5 p-4">
-                <h3 className="text-base font-semibold leading-snug text-[#f3f4f6]">
-                  {item.nome}
-                </h3>
+            return (
+              <div
+                key={item.id}
+                className="relative flex flex-col overflow-hidden rounded-[22px] bg-surface transition-colors hover:bg-surface-elevated"
+              >
+                {/* Botão circular branco '+' (azul) ou verde '✓' no canto superior direito */}
+                <button
+                  type="button"
+                  aria-label={
+                    added
+                      ? `${item.nome} já está na ficha — adicionar a outro treino`
+                      : `Adicionar ${item.nome} a um treino`
+                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAddTargetItem(item);
+                  }}
+                  className={`absolute right-2.5 top-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-md transition-transform active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                    added
+                      ? 'bg-success text-white hover:bg-[#16a34a]'
+                      : 'bg-white text-brand-600 hover:bg-[#f0f0f0]'
+                  }`}
+                >
+                  {added ? <Check className="h-5 w-5 stroke-[2.8]" /> : <Plus className="h-5 w-5 stroke-[2.4]" />}
+                </button>
 
-                {item.secundarios.length ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {item.secundarios.map((s) => (
-                      <Badge key={s} variant="default">
-                        {getMuscleGroupLabel(s)}
-                      </Badge>
-                    ))}
+                {/* Área clicável do card -> abre Bottom Sheet Edge-to-Edge de Detalhes */}
+                <button
+                  type="button"
+                  onClick={() => setDetailItem(item)}
+                  className="flex flex-1 flex-col p-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+                >
+                  {/* Ilustração 3D direta na superfície uniforme #1C1C1C (ZERO palco cinza) */}
+                  <div className="flex aspect-square w-full items-center justify-center p-1">
+                    <CatalogCardVisual item={item} />
                   </div>
-                ) : null}
 
-                <p className="mt-auto line-clamp-3 text-xs leading-relaxed text-[#9ca3af]">
-                  {item.descricao || 'Sem descrição cadastrada.'}
-                </p>
+                  {/* Título + subtítulo compacto (sem descrição aparente) */}
+                  <div className="mt-2 flex w-full flex-col gap-0.5">
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug text-text-primary">
+                      {item.nome}
+                    </h3>
+                    <span className="truncate text-xs text-text-secondary">{subtitle}</span>
+                  </div>
+                </button>
               </div>
-            </Card>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <EmptyState
           icon={<BookOpen className="h-6 w-6" />}
           title="Nenhum exercício encontrado"
-          description="Tente alterar a busca ou o filtro de grupo muscular."
+          description="Tente alterar a busca ou limpar o filtro de grupo muscular."
         />
       )}
+
+      {/* Bottom Sheets Edge-to-Edge */}
+      <CatalogFilterBottomSheet
+        open={filterOpen}
+        selectedGroup={groupFilter}
+        onClose={() => setFilterOpen(false)}
+        onApply={setGroupFilter}
+      />
+
+      <CatalogDetailBottomSheet
+        item={detailItem}
+        isAdmin={isAdmin}
+        onClose={() => setDetailItem(null)}
+        onAddToWorkout={(item) => setAddTargetItem(item)}
+        onEdit={(item) => {
+          setEditingItem(item);
+          setFormOpen(true);
+        }}
+      />
+
+      <AddToWorkoutBottomSheet
+        item={addTargetItem}
+        open={Boolean(addTargetItem)}
+        onClose={() => setAddTargetItem(null)}
+      />
 
       <CatalogFormModal
         open={formOpen}

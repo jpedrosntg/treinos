@@ -18,17 +18,13 @@ export interface CustomSelectProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  triggerClassName?: string;
+  pill?: boolean;
   icon?: ReactNode;
   align?: 'start' | 'end';
   footer?: (close: () => void) => ReactNode;
 }
 
-/**
- * Select oficial do DS v2 construído sobre Popover.
- * - Padding padronizado e seta alinhada com folga consistente.
- * - Mobile: popover limitado no máximo à largura exata do controle.
- * - Desktop: respeita a largura do controle, expandindo só para textos maiores.
- */
 export function CustomSelect({
   label,
   value,
@@ -37,6 +33,8 @@ export function CustomSelect({
   placeholder = 'Selecionar...',
   disabled = false,
   className = '',
+  triggerClassName = '',
+  pill = false,
   icon,
   align = 'start',
   footer,
@@ -44,7 +42,6 @@ export function CustomSelect({
   const [open, setOpen] = useState(false);
 
   const selected = options.find((o) => o.value === value);
-
   const hasGroups = options.some((o) => o.group);
   const grouped = hasGroups
     ? options.reduce<{ group: string; items: SelectOption[] }[]>((acc, item) => {
@@ -59,7 +56,7 @@ export function CustomSelect({
   return (
     <div className={`w-full ${className}`}>
       {label ? (
-        <label className="mb-1.5 block text-xs font-medium text-[#9ca7ba]">{label}</label>
+        <label className="mb-1.5 block text-xs font-medium text-text-secondary">{label}</label>
       ) : null}
 
       <Popover
@@ -76,21 +73,27 @@ export function CustomSelect({
             aria-haspopup="listbox"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
-            className={`flex min-h-[46px] w-full items-center justify-between gap-3 rounded-xl border bg-[#111621] px-4 py-2.5 text-left text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`flex h-11 w-full items-center justify-between gap-2 border bg-surface px-4 text-left text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+              pill ? 'rounded-full' : 'rounded-2xl'
+            } ${
               open
-                ? 'border-[#2563eb] bg-[#182030] text-[#f5f7fa]'
-                : 'border-[#34415a] text-[#f5f7fa] hover:bg-[#182030]'
-            }`}
+                ? 'border-brand-600 bg-surface-elevated text-text-primary'
+                : 'border-border text-text-primary hover:bg-surface-elevated'
+            } ${triggerClassName}`}
           >
             <span className="flex min-w-0 flex-1 items-center gap-2.5">
-              {icon ? <span className="shrink-0 text-[#9ca7ba]">{icon}</span> : null}
-              <span className={`truncate ${selected ? 'font-medium text-[#f5f7fa]' : 'text-[#7a869e]'}`}>
+              {icon ? <span className="shrink-0 text-text-secondary">{icon}</span> : null}
+              <span
+                className={`truncate ${
+                  selected ? 'font-medium text-text-primary' : 'text-text-muted'
+                }`}
+              >
                 {selected ? selected.label : placeholder}
               </span>
             </span>
             <ChevronDown
-              className={`h-4 w-4 shrink-0 text-[#9ca7ba] transition-transform duration-150 ${
-                open ? 'rotate-180 text-[#60a5fa]' : ''
+              className={`h-4 w-4 shrink-0 text-text-secondary transition-transform duration-150 ${
+                open ? 'rotate-180 text-brand-500' : ''
               }`}
             />
           </button>
@@ -100,7 +103,7 @@ export function CustomSelect({
           {grouped.map((g, gIdx) => (
             <div key={`${g.group}-${gIdx}`} className="flex flex-col gap-0.5">
               {g.group ? (
-                <div className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-[#7a869e]">
+                <div className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-text-muted">
                   {g.group}
                 </div>
               ) : null}
@@ -119,8 +122,8 @@ export function CustomSelect({
                     }}
                     className={`flex min-h-[42px] w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
                       isSel
-                        ? 'bg-[#2563eb] font-semibold text-white'
-                        : 'text-[#f5f7fa] hover:bg-[#212b40]'
+                        ? 'bg-brand-700 font-semibold text-text-primary'
+                        : 'text-text-primary hover:bg-surface-hover'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
@@ -128,14 +131,14 @@ export function CustomSelect({
                       {opt.description ? (
                         <div
                           className={`truncate text-xs font-normal ${
-                            isSel ? 'text-[#dbeafe]' : 'text-[#9ca7ba]'
+                            isSel ? 'text-[#dbeafe]' : 'text-text-secondary'
                           }`}
                         >
                           {opt.description}
                         </div>
                       ) : null}
                     </div>
-                    {isSel ? <Check className="h-4 w-4 shrink-0 text-white" /> : null}
+                    {isSel ? <Check className="h-4 w-4 shrink-0 text-text-primary" /> : null}
                   </button>
                 );
               })}
@@ -143,7 +146,9 @@ export function CustomSelect({
           ))}
 
           {footer ? (
-            <div className="mt-1 border-t border-[#222b3d] pt-1">{footer(() => setOpen(false))}</div>
+            <div className="mt-1 border-t border-border-subtle pt-1">
+              {footer(() => setOpen(false))}
+            </div>
           ) : null}
         </div>
       </Popover>

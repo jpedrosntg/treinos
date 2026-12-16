@@ -7,6 +7,10 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   highlighted?: boolean;
 }
 
+/**
+ * Card oficial DINOLIFT (Figma):
+ * Superfície uniforme #1C1C1C SEM borda — separação do fundo #121212 pela diferença de superfície.
+ */
 export function Card({
   children,
   interactive = false,
@@ -17,13 +21,11 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-2xl border bg-[#111621] p-4 transition-colors ${
-        highlighted ? 'border-[#2563eb]' : 'border-[#222b3d]'
-      } ${
-        interactive
-          ? 'cursor-pointer hover:border-[#34415a] hover:bg-[#182030]'
-          : ''
-      } ${muted ? 'opacity-65' : ''} ${className}`}
+      className={`rounded-[24px] bg-surface p-4 transition-colors ${
+        highlighted ? 'ring-1 ring-brand-600' : ''
+      } ${interactive ? 'cursor-pointer hover:bg-surface-elevated' : ''} ${
+        muted ? 'opacity-65' : ''
+      } ${className}`}
       {...rest}
     >
       {children}

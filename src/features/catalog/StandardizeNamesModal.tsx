@@ -148,7 +148,7 @@ export function StandardizeNamesModal({
         </p>
 
         <Button
-          variant="secondary"
+          variant="surface"
           size="sm"
           fullWidth
           onClick={() => void exportJsonData(data, `treinos-${todayIsoDate()}.json`)}
@@ -210,7 +210,7 @@ export function StandardizeNamesModal({
               Aplicar
             </Button>
           ) : null}
-          <Button variant="secondary" fullWidth onClick={onClose}>
+          <Button variant="surface" fullWidth onClick={onClose}>
             Fechar
           </Button>
         </div>

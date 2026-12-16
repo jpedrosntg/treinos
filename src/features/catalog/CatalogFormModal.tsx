@@ -181,7 +181,7 @@ export function CatalogFormModal({
               Excluir do catálogo
             </Button>
           ) : null}
-          <Button variant="secondary" fullWidth disabled={saving} onClick={onClose}>
+          <Button variant="surface" fullWidth disabled={saving} onClick={onClose}>
             Cancelar
           </Button>
         </div>

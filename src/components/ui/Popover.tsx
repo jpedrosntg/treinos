@@ -15,9 +15,7 @@ export interface PopoverProps {
   children: ReactNode;
   align?: 'start' | 'center' | 'end';
   side?: 'bottom' | 'top';
-  /** Respeita o width do trigger no desktop (crescendo apenas se o conteúdo precisar) */
   matchTriggerWidth?: boolean;
-  /** No mobile (< 768px), limita a largura máxima exatamente à largura do trigger */
   constrainMobileToTrigger?: boolean;
   className?: string;
   contentClassName?: string;
@@ -32,13 +30,6 @@ interface Coords {
   placement: 'bottom' | 'top';
 }
 
-/**
- * Popover oficial do Design System v2.
- * - Superfície 100% sólida (#182030) sem glassmorphism.
- * - Animação pop rápida (140ms).
- * - Mobile (< 768px) com constrainMobileToTrigger: width <= triggerWidth.
- * - Desktop (>= 768px) com matchTriggerWidth: minWidth = triggerWidth, expande apenas se texto for maior.
- */
 export function Popover({
   open,
   onOpenChange,
@@ -75,23 +66,21 @@ export function Popover({
     let maxWidth: number;
 
     if (isMobile && constrainMobileToTrigger) {
-      // No mobile, no máximo a largura exata do sortoption/trigger
       const capped = Math.min(rect.width, vw - margin * 2);
       width = capped;
       minWidth = capped;
       maxWidth = capped;
     } else if (matchTriggerWidth) {
-      // No desktop, respeita o tamanho do trigger e só expande se alguma opção tiver texto maior
       minWidth = Math.min(rect.width, vw - margin * 2);
       maxWidth = Math.min(Math.max(rect.width, 360), vw - margin * 2);
     } else {
-      minWidth = 196;
+      minWidth = 200;
       maxWidth = Math.min(320, vw - margin * 2);
     }
 
     const effectiveWidth = width
       ? width
-      : Math.min(Math.max(contentWidth || minWidth || 220, minWidth || 196), maxWidth);
+      : Math.min(Math.max(contentWidth || minWidth || 220, minWidth || 200), maxWidth);
 
     let placement: 'bottom' | 'top' = side;
     if (
@@ -176,11 +165,11 @@ export function Popover({
                 top: coords ? `${coords.top}px` : '-9999px',
                 left: coords ? `${coords.left}px` : '-9999px',
                 width: coords?.width ? `${coords.width}px` : undefined,
-                minWidth: coords?.minWidth ? `${coords.minWidth}px` : '196px',
+                minWidth: coords?.minWidth ? `${coords.minWidth}px` : '200px',
                 maxWidth: coords ? `${coords.maxWidth}px` : '340px',
                 visibility: coords ? 'visible' : 'hidden',
               }}
-              className={`animate-popover-pop z-[65] max-h-72 overflow-y-auto rounded-2xl border border-[#34415a] bg-[#182030] p-1.5 text-[#f5f7fa] shadow-xl shadow-black/50 ${contentClassName}`}
+              className={`animate-popover-pop z-[65] max-h-72 overflow-y-auto rounded-2xl border border-border bg-surface-elevated p-2 text-text-primary shadow-xl shadow-black/60 ${contentClassName}`}
             >
               {children}
             </div>,
@@ -213,10 +202,10 @@ export function PopoverItem({
       onClick={onClick}
       className={`flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
         danger
-          ? 'text-[#f87171] hover:bg-[#2a1920]'
+          ? 'text-[#fca5a5] hover:bg-[#2a151b]'
           : active
-          ? 'bg-[#2563eb] font-semibold text-white'
-          : 'text-[#f5f7fa] hover:bg-[#212b40]'
+          ? 'bg-brand-700 font-semibold text-text-primary'
+          : 'text-text-primary hover:bg-surface-hover'
       }`}
     >
       {icon ? <span className="shrink-0">{icon}</span> : null}
@@ -226,5 +215,5 @@ export function PopoverItem({
 }
 
 export function PopoverDivider() {
-  return <div className="my-1 border-t border-[#222b3d]" />;
+  return <div className="my-1 border-t border-border-subtle" />;
 }

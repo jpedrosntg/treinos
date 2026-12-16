@@ -18,6 +18,21 @@ export const MONTHS = [
   'Dezembro',
 ] as const;
 
+export const MONTHS_SHORT = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
+] as const;
+
 export function getDoneDaysSet(data: WorkoutData): Set<string> {
   return new Set((data.hist || []).map(sessionDateKey).filter((x): x is string => Boolean(x)));
 }
@@ -45,6 +60,159 @@ export function computeFocusStreak(data: WorkoutData, doneDays: Set<string>): nu
     cursor.setDate(cursor.getDate() - 1);
   }
   return count;
+}
+
+/**
+ * Recorde histórico de dias de foco (calculado deterministicamente a partir do histórico + plano + exceções).
+ */
+export function computeBestFocusStreak(data: WorkoutData, doneDays: Set<string>): number {
+  if (!data.plano.length || !doneDays.size) return 0;
+  const exceptions = new Set(data.excecoes);
+  const sortedDone = [...doneDays].sort();
+  const [sy, sm, sd] = sortedDone[0].split('-').map(Number);
+  const cursor = new Date(sy, sm - 1, sd);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayStr = dateKey(today);
+
+  let current = 0;
+  let best = 0;
+
+  for (let guard = 0; guard < 3650; guard++) {
+    const key = dateKey(cursor);
+    if (key > todayStr) break;
+
+    if (doneDays.has(key)) {
+      current++;
+      if (current > best) best = current;
+    } else if (
+      key < todayStr &&
+      data.plano.includes(cursor.getDay()) &&
+      !exceptions.has(key)
+    ) {
+      current = 0;
+    }
+
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  return best;
+}
+
+export interface StreakStageInfo {
+  stage: 1 | 2 | 3 | 4;
+  title: string;
+  subtitle: string;
+  nextAt: number | null;
+}
+
+export function getStreakStage(streak: number): StreakStageInfo {
+  if (streak >= 30) {
+    return {
+      stage: 4,
+      title: 'Kettlebell Meteoro',
+      subtitle: 'Ritmo lendário em chamas',
+      nextAt: null,
+    };
+  }
+  if (streak >= 14) {
+    return {
+      stage: 3,
+      title: 'Anilha Vulcânica',
+      subtitle: 'Consistência aquecendo',
+      nextAt: 30,
+    };
+  }
+  if (streak >= 7) {
+    return {
+      stage: 2,
+      title: 'Halter de Pedra',
+      subtitle: 'Hábito ganhando força',
+      nextAt: 14,
+    };
+  }
+  return {
+    stage: 1,
+    title: 'Ovo de Dino',
+    subtitle: 'Início da sua jornada',
+    nextAt: 7,
+  };
+}
+
+export interface WeekPillDay {
+  date: Date;
+  iso: string;
+  dayNumber: string; // "01" .. "31"
+  letter: string; // "D", "S", ...
+  isToday: boolean;
+  isFuture: boolean;
+  isRestDay: boolean;
+  isException: boolean;
+  pct: number | null; // 0..100 quando houve treino/planejado passado; null em descanso/futuro
+}
+
+/** Semana de Domingo a Sábado (D S T Q Q S S) com porcentagem real de conclusão por dia */
+export function getSundayToSaturdayWeek(
+  data: WorkoutData,
+  liveTodayPct: number | null = null
+): WeekPillDay[] {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayStr = dateKey(today);
+  const sunday = new Date(today);
+  sunday.setDate(today.getDate() - today.getDay());
+
+  const exceptions = new Set(data.excecoes);
+  const activeSheet =
+    data.fichas.find((f) => f.id === data.fichaAtivaId) || data.fichas[0] || null;
+
+  // Mapa AAAA-MM-DD -> porcentagem de séries concluídas no dia
+  const dayStats = new Map<string, { done: number; planned: number }>();
+  (data.hist || []).forEach((session) => {
+    const dk = sessionDateKey(session);
+    if (!dk) return;
+    const prev = dayStats.get(dk) || { done: 0, planned: 0 };
+    (session.ex || []).forEach((ex) => {
+      prev.done += Math.max(0, ex.feitas || 0);
+      prev.planned += Math.max(0, ex.sets || 0);
+    });
+    dayStats.set(dk, prev);
+  });
+
+  return Array.from({ length: 7 }, (_, idx) => {
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate() + idx);
+    const iso = dateKey(d);
+    const isToday = iso === todayStr;
+    const isFuture = iso > todayStr;
+    const isException = exceptions.has(iso);
+    const sched = activeSheet?.weekSchedule?.[d.getDay()];
+    const isRestDay = sched ? sched.type === 'descanso' : !data.plano.includes(d.getDay());
+
+    let pct: number | null = null;
+    const stat = dayStats.get(iso);
+    if (isToday && liveTodayPct !== null) {
+      pct = liveTodayPct;
+    } else if (stat && stat.planned > 0) {
+      pct = Math.min(100, Math.round((stat.done / stat.planned) * 100));
+    } else if (stat) {
+      pct = 100;
+    } else if (!isFuture && !isToday && !isRestDay && !isException) {
+      pct = 0;
+    }
+
+    return {
+      date: d,
+      iso,
+      dayNumber: String(d.getDate()).padStart(2, '0'),
+      letter: WEEKDAYS[d.getDay()],
+      isToday,
+      isFuture,
+      isRestDay,
+      isException,
+      pct,
+    };
+  });
 }
 
 /** Dias da semana atual, de segunda a domingo */

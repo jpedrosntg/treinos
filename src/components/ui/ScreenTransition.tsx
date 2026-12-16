@@ -4,7 +4,7 @@ export type TransitionDirection = 'forward' | 'back' | 'up';
 
 /**
  * Wrapper de transição inteligente entre telas e abas.
- * Anima apenas transform/opacity na GPU sem causar layout shift.
+ * Não mantém will-change permanente para evitar interferência em elementos fixos.
  */
 export function ScreenTransition({
   transitionKey,
@@ -23,7 +23,7 @@ export function ScreenTransition({
       : 'animate-screen-up';
 
   return (
-    <div key={transitionKey} className={`${animClass} will-change-transform`}>
+    <div key={transitionKey} className={animClass}>
       {children}
     </div>
   );

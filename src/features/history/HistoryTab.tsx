@@ -316,7 +316,7 @@ export function HistoryTab() {
                 <Check className="h-4 w-4" />
                 Salvar alterações
               </Button>
-              <Button variant="secondary" fullWidth onClick={() => setEditTarget(null)}>
+              <Button variant="surface" fullWidth onClick={() => setEditTarget(null)}>
                 Cancelar
               </Button>
             </div>

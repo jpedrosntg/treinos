@@ -68,7 +68,6 @@ export function CelebrationModal() {
     <Modal
       open={Boolean(celebration)}
       onClose={closeCelebration}
-      centered
       hideCloseButton
       maxWidthClass="max-w-sm"
     >

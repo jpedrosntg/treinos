@@ -147,6 +147,14 @@ export function derivePlanoFromSchedule(schedule: WeekScheduleMap): number[] {
   return days;
 }
 
+export function getDivisionDisplayName(
+  sheet: WorkoutPlanSheet | null | undefined,
+  div: DivisionKey
+): string {
+  const custom = sheet?.divNames?.[div]?.trim();
+  return custom || `Treino ${div}`;
+}
+
 export function createEmptySheet(
   id = 'ficha-principal',
   name = 'Minha Ficha',
@@ -156,6 +164,7 @@ export function createEmptySheet(
     id,
     name,
     divs,
+    divNames: {},
     A: [],
     B: [],
     C: [],
@@ -214,10 +223,21 @@ export function createEmptyWorkoutData(): WorkoutData {
 
 function normalizeSheet(raw: unknown, fallbackIdx: number, legacyPlano: number[] = []): WorkoutPlanSheet {
   const d = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const divNames: Partial<Record<DivisionKey, string>> = {};
+  if (d.divNames && typeof d.divNames === 'object') {
+    const rawNames = d.divNames as Record<string, unknown>;
+    for (const l of DIVISIONS) {
+      if (typeof rawNames[l] === 'string' && rawNames[l].trim()) {
+        divNames[l] = rawNames[l].trim();
+      }
+    }
+  }
+
   const sheet: WorkoutPlanSheet = {
     id: typeof d.id === 'string' && d.id.trim() ? d.id.trim() : `ficha-${fallbackIdx + 1}`,
     name: typeof d.name === 'string' && d.name.trim() ? d.name.trim() : `Ficha ${fallbackIdx + 1}`,
     divs: [],
+    divNames,
     A: [],
     B: [],
     C: [],
